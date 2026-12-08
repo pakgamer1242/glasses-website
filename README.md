@@ -50,3 +50,6 @@ Then set `cardPayments = true` in `firebase-config.js` to show the card option a
 
 ## Roadmap
 Discount codes, order confirmation emails, customer order tracking, product photos and per-frame pages.
+
+## 3D hero model
+Put a model named `glasses.glb` in the `models/` folder and it replaces the animated hero glasses. Name the lens material or mesh with "lens" or "glass" in it so the tint swatches can recolor it. Use an uncompressed GLB (no Draco), ideally under 10 MB.
