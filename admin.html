@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen admin</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f6f8;color:#1a1e23}input,select,button{font:inherit;padding:8px;margin:3px}
+.box{background:#fff;padding:14px;margin-bottom:14px;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e3e6e9;padding:6px;text-align:left;vertical-align:top}
+.st{display:flex;gap:14px;flex-wrap:wrap}.st div{background:#fff;padding:14px;min-width:130px}.st b{font-size:24px;display:block}.hide{display:none}</style></head><body>
+<h2>Store admin</h2>
+<div id="login" class="box"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button id="in">Sign in</button> <span id="err"></span></div>
+<div id="app" class="hide"><button id="out">Sign out</button>
+<div class="st"><div><b id="s1">0</b>Orders</div><div><b id="s2">0</b>New orders</div><div><b id="s3">$0</b>Revenue</div></div>
+<div class="box"><h3>Orders</h3><table id="ot"></table></div>
+<div class="box"><h3>Products</h3><input id="pn" placeholder="Name"><select id="ps"><option>wayfarer</option><option>round</option><option>aviator</option><option>sport</option></select>
+<input id="pf" type="color" value="#1a1e23" title="Frame"><input id="pl" type="color" value="#f0a30a" title="Lens"><input id="pp" type="number" placeholder="Price"><input id="pk" type="number" placeholder="Stock"><button id="add">Add product</button>
+<table id="pt"></table></div></div>
+<script type="module">
+import {cfg,ready,FB} from "./firebase-config.js";
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+if(!ready){$("err").textContent="Add your Firebase config in firebase-config.js first."}else{
+const {initializeApp}=await import(FB+"firebase-app.js"),A=await import(FB+"firebase-auth.js"),F=await import(FB+"firebase-firestore.js");
+const app=initializeApp(cfg),au=A.getAuth(app),db=F.getFirestore(app);
+$("in").onclick=()=>A.signInWithEmailAndPassword(au,$("em").value,$("pw").value).catch(e=>$("err").textContent=e.code);
+$("out").onclick=()=>A.signOut(au);
+A.onAuthStateChanged(au,u=>{$("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);if(u)start()});
+let on=false;function start(){if(on)return;on=true;
+ F.onSnapshot(F.query(F.collection(db,"orders"),F.orderBy("createdAt","desc")),s=>{let rev=0,nw=0;
+  $("ot").innerHTML="<tr><th>Date</th><th>Customer</th><th>Items (specs)</th><th>Total</th><th>Status</th></tr>"+s.docs.map(d=>{const o=d.data();rev+=o.total||0;if(o.status=="new")nw++;
+   return `<tr><td>${esc(o.createdAt?.toDate().toLocaleString())}</td><td>${esc(o.customer?.name)}<br>${esc(o.customer?.email)}<br>${esc(o.customer?.phone)}<br>${esc(o.customer?.address)}</td>
+   <td>${(o.items||[]).map(i=>`${esc(i.name)} (${esc(i.shape)}, frame ${esc(i.frame)}, lens ${esc(i.lens)}) $${+i.price}`).join("<br>")}<br><i>${esc(o.notes)}</i></td><td>$${+o.total}<br>${esc(o.payment)}</td>
+   <td><select data-o="${d.id}">${["new","pending_payment","paid","shipped","delivered","cancelled"].map(x=>`<option ${x==o.status?"selected":""}>${x}</option>`).join("")}</select></td></tr>`}).join("");
+  $("s1").textContent=s.size;$("s2").textContent=nw;$("s3").textContent="$"+rev});
+ F.onSnapshot(F.collection(db,"products"),s=>{$("pt").innerHTML="<tr><th>Name</th><th>Shape</th><th>Price</th><th>Stock</th><th></th></tr>"+s.docs.map(d=>{const p=d.data();
+  return `<tr><td>${esc(p.name)}</td><td>${esc(p.shape)}</td><td><input type="number" value="${+p.price}" data-p="${d.id}" data-f="price" style="width:80px"></td><td><input type="number" value="${+p.stock}" data-p="${d.id}" data-f="stock" style="width:80px"></td><td><button data-x="${d.id}">Delete</button></td></tr>`}).join("")})}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.o)F.updateDoc(F.doc(db,"orders",t.dataset.o),{status:t.value});if(t.dataset.p)F.updateDoc(F.doc(db,"products",t.dataset.p),{[t.dataset.f]:+t.value})});
+document.addEventListener("click",e=>{if(e.target.dataset.x&&confirm("Delete this product?"))F.deleteDoc(F.doc(db,"products",e.target.dataset.x))});
+$("add").onclick=()=>{if(!$("pn").value)return;F.addDoc(F.collection(db,"products"),{name:$("pn").value,shape:$("ps").value,frame:$("pf").value,lens:$("pl").value,price:+$("pp").value,stock:+$("pk").value});$("pn").value=""}}
+</script></body></html>
