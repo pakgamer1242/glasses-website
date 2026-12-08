@@ -1,0 +1,10 @@
+node_modules/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+.env
+.env.*
+*.local
+serviceAccount*.json
+*-adminsdk-*.json
+.DS_Store
